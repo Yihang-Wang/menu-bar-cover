@@ -1,0 +1,6 @@
+#!/bin/sh
+APP_PATH="/Applications/Menu Bar Cover.app"
+if [ -d "$APP_PATH" ]; then
+  /usr/bin/xattr -dr com.apple.quarantine "$APP_PATH" 2>/dev/null || true
+fi
+exit 0

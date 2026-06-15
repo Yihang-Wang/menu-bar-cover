@@ -1,0 +1,19 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        run: ./build.sh
+      - name: Validate Info.plist
+        run: plutil -lint "Menu Bar Cover.app/Contents/Info.plist"
+      - name: Verify ad-hoc signature
+        run: codesign --verify --deep --strict --verbose=2 "Menu Bar Cover.app"
