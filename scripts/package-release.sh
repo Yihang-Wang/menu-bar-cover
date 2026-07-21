@@ -8,25 +8,37 @@ APP_PATH="$ROOT_DIR/$APP_NAME"
 DIST_DIR="$ROOT_DIR/dist"
 TMP_DIR="$(mktemp -d /tmp/menu-bar-cover-release.XXXXXX)"
 
+trash_existing() {
+  local path="$1"
+  [[ -e "$path" ]] || return 0
+  local base stamp target
+  base="$(basename "$path")"
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  target="$HOME/.Trash/${base}.${stamp}"
+  while [[ -e "$target" ]]; do
+    stamp="$(date +%Y%m%d-%H%M%S)-$RANDOM"
+    target="$HOME/.Trash/${base}.${stamp}"
+  done
+  mv "$path" "$target"
+}
+
 cleanup() {
-  rm -rf "$TMP_DIR"
+  trash_existing "$TMP_DIR"
 }
 trap cleanup EXIT
 
 "$ROOT_DIR/build.sh"
 
 mkdir -p "$DIST_DIR"
-rm -f \
-  "$DIST_DIR/Menu-Bar-Cover-v$VERSION.dmg" \
-  "$DIST_DIR/Menu-Bar-Cover-v$VERSION.app.zip" \
-  "$DIST_DIR/Menu-Bar-Cover-Installer-v$VERSION.pkg" \
-  "$DIST_DIR/Menu-Bar-Cover-Installer-v$VERSION.pkg.zip"
+trash_existing "$DIST_DIR/Menu-Bar-Cover-v$VERSION.dmg"
+trash_existing "$DIST_DIR/Menu-Bar-Cover-v$VERSION.app.zip"
+trash_existing "$DIST_DIR/Menu-Bar-Cover-Installer-v$VERSION.pkg"
+trash_existing "$DIST_DIR/Menu-Bar-Cover-Installer-v$VERSION.pkg.zip"
+trash_existing "$DIST_DIR/SHA256SUMS-v$VERSION.txt"
 
 CLEAN_APP="$TMP_DIR/$APP_NAME"
 COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$APP_PATH" "$CLEAN_APP"
 xattr -cr "$CLEAN_APP" || true
-find "$CLEAN_APP" -name '._*' -delete
-find "$CLEAN_APP" -name '.DS_Store' -delete
 codesign --force --deep --sign - "$CLEAN_APP" >/dev/null 2>&1 || true
 codesign --verify --deep --strict "$CLEAN_APP" >/dev/null 2>&1 || true
 
@@ -36,8 +48,6 @@ COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$CLEAN_APP" "$DMG_STAGE/$APP_NAME
 ln -s /Applications "$DMG_STAGE/Applications"
 COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$ROOT_DIR/docs/INSTALL.md" "$DMG_STAGE/INSTALL.md"
 xattr -cr "$DMG_STAGE" || true
-find "$DMG_STAGE" -name '._*' -delete
-find "$DMG_STAGE" -name '.DS_Store' -delete
 
 hdiutil create \
   -volname "Menu Bar Cover" \
@@ -58,8 +68,6 @@ COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$CLEAN_APP" "$PAYLOAD/$APP_NAME"
 COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$ROOT_DIR/scripts/postinstall" "$SCRIPTS/postinstall"
 chmod 755 "$SCRIPTS/postinstall"
 xattr -cr "$PAYLOAD" "$SCRIPTS" || true
-find "$PAYLOAD" "$SCRIPTS" -name '._*' -delete
-find "$PAYLOAD" "$SCRIPTS" -name '.DS_Store' -delete
 
 COPYFILE_DISABLE=1 pkgbuild \
   --root "$PAYLOAD" \

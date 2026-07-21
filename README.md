@@ -24,13 +24,14 @@ Menu Bar Cover is a local visual overlay. It does not disable macOS privacy indi
 ### Features
 
 - **Menu Bar Cover mode**: the default mode for cleaning up top-right menu-bar distractions.
+- **Recording Wide preset**: starts just to the right of the MacBook notch and stops just before the date/time area.
 - **Horizontal-only adjustment**: move left/right and resize width without drifting off the menu bar.
 - **Click-through lock**: when locked, mouse clicks pass through to the app or menu bar underneath.
 - **Global shortcuts**: show/hide, lock/unlock, mode switch, move, and resize quickly.
 - **Subtitle Cover mode**: an optional black bar for covering hardcoded subtitles in videos.
 - **No screen recording permission**: the app uses a fixed visual overlay and does not capture the screen.
 - **No network access or analytics**: everything runs locally on your Mac.
-- **Menu-bar app**: no Dock icon; control it from the `MB` menu-bar item.
+- **Menu-bar and Dock controls**: use the `MB` menu-bar item, or right-click the Dock icon if the cover hides `MB`.
 
 ### Search Keywords
 
@@ -47,6 +48,7 @@ Menu Bar Cover is a local visual overlay. It does not disable macOS privacy indi
 | `Cmd + Option + Shift + Left/Right` | Move Menu Bar Cover left or right |
 | `Cmd + Option + Up/Down` | Move Subtitle Cover up or down |
 | `Cmd + Option + Shift + Up/Down` | Change Subtitle Cover height |
+| `Cmd + Option + R` | Toggle the Recording Wide preset |
 | `Cmd + Option + ?` | Show the quick guide |
 
 ### Install
@@ -86,7 +88,7 @@ Install locally:
 Create release assets:
 
 ```sh
-./scripts/package-release.sh 0.1.0
+./scripts/package-release.sh 0.1.1
 ```
 
 ### Privacy
@@ -138,13 +140,14 @@ Menu Bar Cover 只是一个本地视觉遮挡层。它不会关闭 macOS 隐私�
 ### 功能
 
 - **Menu Bar Cover 模式**：默认模式，用于遮住右上角菜单栏的一段视觉干扰。
+- **Recording Wide 预设**：默认从 MacBook 刘海右侧开始，到日期时间左侧结束。
 - **只能横向调整**：菜单栏遮挡块只能左右移动、横向变宽变窄，不会被拖离顶部菜单栏。
 - **点击穿透锁定**：锁定后，鼠标点击会穿透到下面的 app 或菜单栏。
 - **全局快捷键**：快速显示/隐藏、锁定/解锁、切换模式、移动和调整大小。
 - **Subtitle Cover 模式**：可选黑色字幕遮挡条，用于遮住视频硬字幕。
 - **不需要屏幕录制权限**：使用固定视觉遮挡，不截屏、不录屏。
 - **无网络、无统计**：所有功能都在本地运行。
-- **菜单栏 app**：没有 Dock 图标，通过右上角 `MB` 菜单控制。
+- **菜单栏和 Dock 双入口**：可以用右上角 `MB` 菜单控制；如果 `MB` 被遮住，可以右键 Dock 图标操作。
 
 ### 搜索关键词
 
@@ -161,6 +164,7 @@ Menu Bar Cover 只是一个本地视觉遮挡层。它不会关闭 macOS 隐私�
 | `Cmd + Option + Shift + Left/Right` | 左右移动菜单栏遮挡块 |
 | `Cmd + Option + Up/Down` | 上下移动字幕遮挡条 |
 | `Cmd + Option + Shift + Up/Down` | 调整字幕遮挡条高度 |
+| `Cmd + Option + R` | 切换 Recording Wide 宽版预设 |
 | `Cmd + Option + ?` | 打开快速说明 |
 
 ### 安装
@@ -200,7 +204,7 @@ Menu Bar Cover 只是一个本地视觉遮挡层。它不会关闭 macOS 隐私�
 生成 release 包：
 
 ```sh
-./scripts/package-release.sh 0.1.0
+./scripts/package-release.sh 0.1.1
 ```
 
 ### 隐私

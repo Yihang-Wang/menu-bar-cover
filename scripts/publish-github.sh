@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REPO_NAME="${1:-menu-bar-cover}"
 VISIBILITY="${2:-public}"
-VERSION="${3:-0.1.0}"
+VERSION="${3:-0.1.1}"
 DESCRIPTION="Tiny macOS menu bar overlay for recording cleanup, screen sharing, presentations, focus work, and optional subtitle cover."
 TOPICS=(
   macos

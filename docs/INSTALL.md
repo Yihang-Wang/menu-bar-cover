@@ -35,7 +35,7 @@ open "/Applications/Menu Bar Cover.app"
 
 ### Uninstall
 
-Quit Menu Bar Cover from the `MB` menu, then delete:
+Quit Menu Bar Cover from the `MB` menu or the Dock right-click menu, then delete:
 
 ```sh
 /Applications/Menu Bar Cover.app
@@ -80,7 +80,7 @@ open "/Applications/Menu Bar Cover.app"
 
 ### 卸载
 
-从 `MB` 菜单退出 Menu Bar Cover，然后删除：
+从 `MB` 菜单或 Dock 右键菜单退出 Menu Bar Cover，然后删除：
 
 ```sh
 /Applications/Menu Bar Cover.app

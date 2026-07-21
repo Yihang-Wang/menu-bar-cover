@@ -10,6 +10,7 @@ private enum DefaultsKey {
     static let mode = "menuBarCover.mode"
     static let menuBarXOffset = "menuBarCover.menuBarXOffset"
     static let menuBarWidthDelta = "menuBarCover.menuBarWidthDelta"
+    static let menuBarPreset = "menuBarCover.menuBarPreset"
 }
 
 private enum CoverMode: String {
@@ -35,6 +36,20 @@ private enum CoverMode: String {
     }
 }
 
+private enum MenuBarPreset: String {
+    case normal
+    case recordingWide
+
+    var title: String {
+        switch self {
+        case .normal:
+            return "Normal"
+        case .recordingWide:
+            return "Recording Wide"
+        }
+    }
+}
+
 private enum HotKey: UInt32 {
     case toggleVisible = 1
     case toggleLocked = 2
@@ -48,6 +63,7 @@ private enum HotKey: UInt32 {
     case toggleMode = 10
     case moveLeft = 11
     case moveRight = 12
+    case toggleRecordingWide = 13
 }
 
 private enum DragMode {
@@ -209,19 +225,51 @@ private enum MenuBarAutoPlacer {
     }
 
     static func defaultWidth(for screen: NSScreen) -> CGFloat {
-        min(max(screen.frame.width * 0.11, 148), 168)
+        if currentPreset() == .recordingWide {
+            return max(180, recordingRightEdge(for: screen) - recordingLeftEdge(for: screen))
+        }
+        return min(max(screen.frame.width * 0.11, 148), 168)
     }
 
     static func normalizedWidth(_ width: CGFloat, on screen: NSScreen) -> CGFloat {
+        if currentPreset() == .recordingWide {
+            let maxWidth = max(180, recordingRightEdge(for: screen) - recordingLeftEdge(for: screen))
+            return min(max(width, 140), maxWidth)
+        }
         let maxWidth = min(max(screen.frame.width * 0.22, defaultWidth(for: screen)), 360)
         return min(max(width, 54), maxWidth)
     }
 
     static func baseX(for screen: NSScreen, width: CGFloat) -> CGFloat {
+        if currentPreset() == .recordingWide {
+            return recordingLeftEdge(for: screen)
+        }
         let fallbackRightOffset = min(max(screen.frame.width * 0.24, 500), 620)
         let fallbackRightEdge = screen.frame.maxX - fallbackRightOffset
-        let notchSafeX = screen.frame.midX + min(max(screen.frame.width * 0.055, 78), 100)
-        return max(notchSafeX + 8, fallbackRightEdge - width)
+        return max(notchSafeLeft(for: screen), fallbackRightEdge - width)
+    }
+
+    private static func currentPreset() -> MenuBarPreset {
+        guard
+            let raw = UserDefaults.standard.string(forKey: DefaultsKey.menuBarPreset),
+            let preset = MenuBarPreset(rawValue: raw)
+        else {
+            return .recordingWide
+        }
+        return preset
+    }
+
+    private static func notchSafeLeft(for screen: NSScreen) -> CGFloat {
+        screen.frame.midX + min(max(screen.frame.width * 0.05, 74), 90) + 8
+    }
+
+    private static func recordingRightEdge(for screen: NSScreen) -> CGFloat {
+        let dateReserve = min(max(screen.frame.width * 0.096, 136), 154)
+        return screen.frame.maxX - dateReserve
+    }
+
+    private static func recordingLeftEdge(for screen: NSScreen) -> CGFloat {
+        notchSafeLeft(for: screen)
     }
 
     static func normalizedFrame(_ frame: NSRect, on screen: NSScreen) -> NSRect {
@@ -838,6 +886,7 @@ private final class HotKeyManager {
         registerHotKey(.toggleMode, keyCode: UInt32(kVK_ANSI_M), modifiers: UInt32(cmdKey | optionKey))
         registerHotKey(.moveLeft, keyCode: UInt32(kVK_LeftArrow), modifiers: UInt32(cmdKey | optionKey | shiftKey))
         registerHotKey(.moveRight, keyCode: UInt32(kVK_RightArrow), modifiers: UInt32(cmdKey | optionKey | shiftKey))
+        registerHotKey(.toggleRecordingWide, keyCode: UInt32(kVK_ANSI_R), modifiers: UInt32(cmdKey | optionKey))
     }
 
     private func registerHotKey(_ hotKey: HotKey, keyCode: UInt32, modifiers: UInt32) {
@@ -868,9 +917,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     private var currentMode: CoverMode = .subtitle
     private var currentMenuBarTint = menuBarCoverBackgroundColor()
     private var currentMenuBarEndTint = menuBarCoverBackgroundColor()
+    private var currentMenuBarPreset: MenuBarPreset = .normal
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.accessory)
+        NSApp.setActivationPolicy(.regular)
         loadState()
         createOverlay()
         createMenuBarItem()
@@ -893,6 +943,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
     func windowDidResize(_ notification: Notification) {
         saveFrame()
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        makeControlMenu()
     }
 
     private func createOverlay() {
@@ -953,6 +1007,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
     }
 
     private func rebuildMenu() {
+        statusItem?.menu = makeControlMenu()
+    }
+
+    private func makeControlMenu() -> NSMenu {
         let menu = NSMenu()
 
         let visibilityTitle = isVisible ? "Hide Cover" : "Show Cover"
@@ -1007,6 +1065,29 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
 
         menu.addItem(NSMenuItem.separator())
 
+        let presetItem = NSMenuItem(title: "Preset", action: nil, keyEquivalent: "")
+        let presetMenu = NSMenu()
+
+        let normalPresetItem = NSMenuItem(title: "Normal", action: #selector(setNormalMenuBarPreset), keyEquivalent: "")
+        normalPresetItem.target = self
+        normalPresetItem.state = currentMenuBarPreset == .normal ? .on : .off
+        presetMenu.addItem(normalPresetItem)
+
+        let recordingPresetItem = NSMenuItem(title: "Recording Wide", action: #selector(setRecordingWideMenuBarPreset), keyEquivalent: "r")
+        recordingPresetItem.keyEquivalentModifierMask = [.command, .option]
+        recordingPresetItem.target = self
+        recordingPresetItem.state = currentMenuBarPreset == .recordingWide ? .on : .off
+        presetMenu.addItem(recordingPresetItem)
+
+        let toggleRecordingPresetItem = NSMenuItem(title: "Toggle Recording Wide", action: #selector(toggleRecordingWideMenuBarPreset), keyEquivalent: "")
+        toggleRecordingPresetItem.target = self
+        presetMenu.addItem(toggleRecordingPresetItem)
+
+        menu.setSubmenu(presetMenu, for: presetItem)
+        menu.addItem(presetItem)
+
+        menu.addItem(NSMenuItem.separator())
+
         let guideItem = NSMenuItem(title: "Quick Guide...", action: #selector(showQuickGuide), keyEquivalent: "?")
         guideItem.keyEquivalentModifierMask = [.command, .option]
         guideItem.target = self
@@ -1026,7 +1107,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         quitItem.target = self
         menu.addItem(quitItem)
 
-        statusItem?.menu = menu
+        return menu
     }
 
     private func handle(_ hotKey: HotKey) {
@@ -1055,6 +1136,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             moveIconCoverLeft()
         case .moveRight:
             moveIconCoverRight()
+        case .toggleRecordingWide:
+            toggleRecordingWideMenuBarPreset()
         }
     }
 
@@ -1122,6 +1205,42 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         adjustMenuBarXOffset(by: 8)
     }
 
+    @objc private func setNormalMenuBarPreset() {
+        setMenuBarPreset(.normal)
+    }
+
+    @objc private func setRecordingWideMenuBarPreset() {
+        setMenuBarPreset(.recordingWide)
+    }
+
+    @objc private func toggleRecordingWideMenuBarPreset() {
+        setMenuBarPreset(currentMenuBarPreset == .recordingWide ? .normal : .recordingWide)
+    }
+
+    private func setMenuBarPreset(_ preset: MenuBarPreset) {
+        currentMenuBarPreset = preset
+        defaults.set(preset.rawValue, forKey: DefaultsKey.menuBarPreset)
+        defaults.set(0, forKey: DefaultsKey.menuBarXOffset)
+        defaults.set(0, forKey: DefaultsKey.menuBarWidthDelta)
+
+        if currentMode != .menuBar {
+            setMode(.menuBar)
+            return
+        }
+
+        applyMenuBarPlacement(hideExistingOverlay: false)
+        saveFrame()
+        if !isVisible {
+            isVisible = true
+            defaults.set(isVisible, forKey: DefaultsKey.visible)
+            applyVisibility()
+        }
+        if isVisible {
+            overlayPanel?.orderFrontRegardless()
+        }
+        rebuildMenu()
+    }
+
     @objc private func showQuickGuide() {
         NSApp.activate(ignoringOtherApps: true)
 
@@ -1138,8 +1257,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
         8. Menu Bar Cover unlocks only for horizontal movement and horizontal length changes.
         9. Move menu-bar cover left/right: Cmd + Option + Shift + Left/Right.
         10. Make menu-bar cover wider/narrower: Cmd + Option + Right/Left.
-        11. Reset Position returns Menu Bar Cover to the automatic MacBook placement.
-        12. Show this guide: Cmd + Option + ?.
+        11. Recording Wide: Cmd + Option + R covers from the MacBook notch's right edge to just before the date/time area.
+        12. Reset Position returns Menu Bar Cover to the current preset's automatic MacBook placement.
+        13. If the top MB menu is covered, right-click the Dock icon for the same controls.
+        14. Show this guide: Cmd + Option + ?.
         """
         alert.addButton(withTitle: "Got it")
         alert.window.level = .screenSaver
@@ -1298,6 +1419,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelega
             currentMode = savedMode
         } else {
             currentMode = .menuBar
+        }
+
+        if
+            let rawPreset = defaults.string(forKey: DefaultsKey.menuBarPreset),
+            let savedPreset = MenuBarPreset(rawValue: rawPreset)
+        {
+            currentMenuBarPreset = savedPreset
+        } else {
+            currentMenuBarPreset = .recordingWide
+            defaults.set(MenuBarPreset.recordingWide.rawValue, forKey: DefaultsKey.menuBarPreset)
         }
     }
 

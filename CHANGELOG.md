@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.1 - 2026-07-21
+
+### Changed
+
+- Added a Dock control path so users can right-click the Dock icon when the menu-bar cover hides the `MB` status item.
+- Added `Preset -> Recording Wide` and `Cmd + Option + R`.
+- Made `Recording Wide` the default menu-bar placement, starting just to the right of the MacBook notch and stopping just before the date/time area.
+- Updated the quick guide and documentation for the new Dock controls and Recording Wide preset.
+
 ## v0.1.0 - 2026-06-15
 
 Initial public release.

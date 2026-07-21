@@ -12,7 +12,21 @@ if [[ ! -d "$SOURCE_APP" ]]; then
 fi
 
 mkdir -p "$TARGET_DIR"
-rm -rf "$TARGET_APP"
+trash_existing() {
+  local path="$1"
+  [[ -e "$path" ]] || return 0
+  local base stamp target
+  base="$(basename "$path")"
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  target="$HOME/.Trash/${base}.${stamp}"
+  while [[ -e "$target" ]]; do
+    stamp="$(date +%Y%m%d-%H%M%S)-$RANDOM"
+    target="$HOME/.Trash/${base}.${stamp}"
+  done
+  mv "$path" "$target"
+}
+
+trash_existing "$TARGET_APP"
 COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$SOURCE_APP" "$TARGET_APP"
 xattr -cr "$TARGET_APP" || true
 

@@ -10,7 +10,24 @@ HANDOFF_BUNDLE="$ROOT_DIR/$DISPLAY_NAME.app"
 ICONSET_DIR="$BUILD_DIR/AppIcon.iconset"
 ICNS_PATH="$BUILD_DIR/AppIcon.icns"
 
-rm -rf "$BUILD_DIR" "$HANDOFF_BUNDLE"
+trash_existing() {
+  local path="$1"
+  [[ -e "$path" ]] || return 0
+  local base stamp target
+  base="$(basename "$path")"
+  stamp="$(date +%Y%m%d-%H%M%S)"
+  target="$HOME/.Trash/${base}.${stamp}"
+  while [[ -e "$target" ]]; do
+    stamp="$(date +%Y%m%d-%H%M%S)-$RANDOM"
+    target="$HOME/.Trash/${base}.${stamp}"
+  done
+  mv "$path" "$target"
+}
+
+trash_existing "$APP_BUNDLE"
+trash_existing "$HANDOFF_BUNDLE"
+trash_existing "$BUILD_DIR/MenuBarCover.app"
+trash_existing "$ROOT_DIR/MenuBarCover.app"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
 swift "$ROOT_DIR/Tools/MakeIcon.swift" "$ICONSET_DIR"
@@ -25,10 +42,12 @@ swiftc \
 cp "$ROOT_DIR/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 cp "$ICNS_PATH" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 
+xattr -cr "$APP_BUNDLE" || true
+xattr -d com.apple.FinderInfo "$APP_BUNDLE" 2>/dev/null || true
+codesign --force --sign - --identifier "com.yihang.menubarcover" "$APP_BUNDLE" >/dev/null
 COPYFILE_DISABLE=1 ditto --noextattr --norsrc "$APP_BUNDLE" "$HANDOFF_BUNDLE"
 xattr -cr "$HANDOFF_BUNDLE" || true
-find "$HANDOFF_BUNDLE" -name '._*' -delete
-find "$HANDOFF_BUNDLE" -name '.DS_Store' -delete
-codesign --force --deep --sign - "$HANDOFF_BUNDLE" >/dev/null 2>&1 || true
+xattr -d com.apple.FinderInfo "$HANDOFF_BUNDLE" 2>/dev/null || true
+codesign --force --sign - --identifier "com.yihang.menubarcover" "$HANDOFF_BUNDLE" >/dev/null
 
 echo "Built $HANDOFF_BUNDLE"
